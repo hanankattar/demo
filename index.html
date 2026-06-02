@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>My Notebook</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --indigo: #4f46e5;
+      --indigo-light: #eef2ff;
+      --indigo-dark: #3730a3;
+      --text: #1e1b4b;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --bg: #f9fafb;
+      --card: #ffffff;
+      --danger: #ef4444;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --indigo: #818cf8;
+        --indigo-light: #1e1b4b;
+        --indigo-dark: #a5b4fc;
+        --text: #f1f0ff;
+        --text-muted: #9ca3af;
+        --border: #374151;
+        --bg: #111827;
+        --card: #1f2937;
+        --danger: #f87171;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      background: var(--indigo);
+      color: white;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    header h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+    header span { font-size: 13px; opacity: 0.75; }
+
+    /* Editor area */
+    .editor-section {
+      padding: 16px 20px;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+    .editor-section input[type="text"] {
+      width: 100%;
+      border: none;
+      border-bottom: 2px solid var(--border);
+      background: transparent;
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+      padding: 6px 0;
+      margin-bottom: 10px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .editor-section input[type="text"]:focus { border-color: var(--indigo); }
+    .editor-section input[type="text"]::placeholder { color: var(--text-muted); font-weight: 400; }
+
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.6;
+      padding: 12px;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+    textarea:focus { border-color: var(--indigo); }
+
+    .editor-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-save {
+      flex: 1;
+      background: var(--indigo);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-save:active { transform: scale(0.98); }
+    .btn-save:hover { background: var(--indigo-dark); }
+
+    .btn-cancel {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* Notes list */
+    .notes-list { flex: 1; padding: 16px 20px; }
+    .notes-list h2 {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state svg { margin-bottom: 12px; opacity: 0.4; }
+    .empty-state p { font-size: 15px; }
+
+    .note-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      position: relative;
+    }
+    .note-card:active { transform: scale(0.99); }
+    .note-card:hover { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(79,70,229,0.08); }
+
+    .note-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-right: 32px;
+    }
+    .note-preview {
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .note-date {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+    .btn-delete {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 18px;
+      padding: 4px;
+      border-radius: 6px;
+      line-height: 1;
+      transition: color 0.15s, background 0.15s;
+    }
+    .btn-delete:hover { color: var(--danger); background: rgba(239,68,68,0.08); }
+
+    /* FAB (new note button) */
+    .fab {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--indigo);
+      color: white;
+      border: none;
+      font-size: 26px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(79,70,229,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s, background 0.15s;
+      z-index: 20;
+    }
+    .fab:active { transform: scale(0.94); }
+    .fab:hover { background: var(--indigo-dark); }
+
+    /* Offline banner */
+    #offline-banner {
+      display: none;
+      background: #f59e0b;
+      color: white;
+      text-align: center;
+      font-size: 13px;
+      padding: 6px;
+    }
+    #offline-banner.show { display: block; }
+
+    /* Editing state hides FAB */
+    body.editing .fab { display: none; }
+    body:not(.editing) .editor-section { display: none; }
+  </style>
+</head>
+<body>
+  <div id="offline-banner">📴 You're offline — your notes are still here</div>
+
+  <header>
+    <h1>📓 My Notebook</h1>
+    <span id="note-count">0 notes</span>
+  </header>
+
+  <div class="editor-section" id="editor">
+    <input type="text" id="note-title" placeholder="Note title…" maxlength="80">
+    <textarea id="note-body" placeholder="Write something…"></textarea>
+    <div class="editor-actions">
+      <button class="btn-cancel" onclick="cancelEdit()">Cancel</button>
+      <button class="btn-save" onclick="saveNote()">Save note</button>
+    </div>
+  </div>
+
+  <div class="notes-list">
+    <h2>Notes</h2>
+    <div id="notes-container"></div>
+  </div>
+
+  <button class="fab" onclick="newNote()" title="New note">+</button>
+
+  <script>
+    // --- State ---
+    let notes = JSON.parse(localStorage.getItem('notebook_notes') || '[]');
+    let editingId = null;
+
+    // --- Persist ---
+    function save() {
+      localStorage.setItem('notebook_notes', JSON.stringify(notes));
+    }
+
+    // --- Render ---
+    function render() {
+      const container = document.getElementById('notes-container');
+      document.getElementById('note-count').textContent =
+        notes.length === 1 ? '1 note' : notes.length + ' notes';
+
+      if (notes.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <svg width="48" height="48" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5
+                   m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+            </svg>
+            <p>No notes yet — tap + to start</p>
+          </div>`;
+        return;
+      }
+
+      const sorted = [...notes].sort((a, b) => b.updatedAt - a.updatedAt);
+      container.innerHTML = sorted.map(note => `
+        <div class="note-card" onclick="editNote('${note.id}')">
+          <div class="note-title">${escHtml(note.title || 'Untitled')}</div>
+          <div class="note-preview">${escHtml(note.body.slice(0, 80) || 'No content')}</div>
+          <div class="note-date">${formatDate(note.updatedAt)}</div>
+          <button class="btn-delete" title="Delete" onclick="deleteNote(event,'${note.id}')">×</button>
+        </div>`).join('');
+    }
+
+    // --- Actions ---
+    function newNote() {
+      editingId = null;
+      document.getElementById('note-title').value = '';
+      document.getElementById('note-body').value = '';
+      document.body.classList.add('editing');
+      document.getElementById('note-title').focus();
+    }
+
+    function cancelEdit() {
+      document.body.classList.remove('editing');
+      editingId = null;
+    }
+
+    function saveNote() {
+      const title = document.getElementById('note-title').value.trim();
+      const body = document.getElementById('note-body').value.trim();
+      if (!title && !body) { cancelEdit(); return; }
+
+      if (editingId) {
+        const note = notes.find(n => n.id === editingId);
+        if (note) { note.title = title; note.body = body; note.updatedAt = Date.now(); }
+      } else {
+        notes.push({ id: crypto.randomUUID(), title, body, createdAt: Date.now(), updatedAt: Date.now() });
+      }
+      save();
+      render();
+      cancelEdit();
+    }
+
+    function editNote(id) {
+      const note = notes.find(n => n.id === id);
+      if (!note) return;
+      editingId = id;
+      document.getElementById('note-title').value = note.title;
+      document.getElementById('note-body').value = note.body;
+      document.body.classList.add('editing');
+      document.getElementById('note-body').focus();
+    }
+
+    function deleteNote(e, id) {
+      e.stopPropagation();
+      if (!confirm('Delete this note?')) return;
+      notes = notes.filter(n => n.id !== id);
+      save();
+      render();
+    }
+
+    // --- Helpers ---
+    function escHtml(str) {
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function formatDate(ts) {
+      return new Date(ts).toLocaleDateString(undefined, { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+    }
+
+    // --- Offline banner ---
+    window.addEventListener('online',  () => document.getElementById('offline-banner').classList.remove('show'));
+    window.addEventListener('offline', () => document.getElementById('offline-banner').classList.add('show'));
+    if (!navigator.onLine) document.getElementById('offline-banner').classList.add('show');
+
+    // --- Register Service Worker ---
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(console.error);
+    }
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
